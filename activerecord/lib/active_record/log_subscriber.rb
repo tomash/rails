@@ -22,6 +22,19 @@ module ActiveRecord
     end
     event_log_level :strict_loading_violation, :debug
 
+    def bypassed_preloaded_association(event)
+      debug do
+        owner = event[:payload][:owner]
+        reflection = event[:payload][:reflection]
+
+        message = +"`#{owner}##{reflection.name}` was preloaded, but a scoped association query was executed instead."
+        message << " The preload may load unused records."
+
+        color(message, YELLOW)
+      end
+    end
+    event_log_level :bypassed_preloaded_association, :debug
+
     def sql(event)
       payload = event[:payload]
 

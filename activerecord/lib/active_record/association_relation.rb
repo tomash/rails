@@ -28,6 +28,18 @@ module ActiveRecord
     end
 
     private
+      def bypasses_loaded_collection_association?
+        ActiveRecord.warn_on_bypassed_preloaded_association &&
+          @association.reflection.collection? &&
+          @association.loaded? &&
+          values_for_queries.any?
+      end
+
+      def warn_on_bypassed_preloaded_association
+        name = "bypassed_preloaded_association.active_record"
+        ActiveSupport::Notifications.instrument(name, owner: @association.owner.class, reflection: @association.reflection)
+      end
+
       def _new(attributes, &block)
         @association.build(attributes, &block)
       end
@@ -41,6 +53,8 @@ module ActiveRecord
       end
 
       def exec_queries
+        warn_on_bypassed_preloaded_association if bypasses_loaded_collection_association?
+
         super do |record|
           @association.set_inverse_instance_from_queries(record)
           @association.set_strict_loading(record)

@@ -18,6 +18,18 @@ module ActiveRecord
     end
     debug_only :strict_loading_violation
 
+    def bypassed_preloaded_association(event)
+      owner = event.payload[:owner]
+      reflection = event.payload[:reflection]
+
+      emit_debug_event("active_record.bypassed_preloaded_association",
+        owner: owner.name,
+        class: reflection.klass.name,
+        name: reflection.name,
+      )
+    end
+    debug_only :bypassed_preloaded_association
+
     def sql(event)
       payload = event.payload
 

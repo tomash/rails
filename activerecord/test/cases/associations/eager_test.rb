@@ -35,6 +35,7 @@ require "models/matey"
 require "models/parrot"
 require "models/sharded"
 require "models/cpk"
+require "active_support/core_ext/object/with"
 
 class EagerLoadingTooManyIdsTest < ActiveRecord::TestCase
   fixtures :citations
@@ -80,6 +81,58 @@ class EagerAssociationTest < ActiveRecord::TestCase
     posts = Post.all.merge!(includes: :last_comment).to_a
     post = posts.find { |p| p.id == 1 }
     assert_equal Post.find(1).last_comment, post.last_comment
+  end
+
+  def test_scoped_query_on_preloaded_collection_association_can_warn
+    post = Post.includes(:comments).find(1)
+    assert_predicate post.association(:comments), :loaded?
+
+    events = capture_bypassed_preloaded_association_events do
+      with_warn_on_bypassed_preloaded_association do
+        post.comments.where(type: "Comment").order(id: :desc).limit(1).to_a
+      end
+    end
+
+    assert_equal 1, events.size
+    assert_equal Post, events.first.payload[:owner]
+    assert_equal Post.reflect_on_association(:comments), events.first.payload[:reflection]
+  end
+
+  def test_scoped_query_on_preloaded_collection_association_does_not_warn_by_default
+    post = Post.includes(:comments).find(1)
+    assert_predicate post.association(:comments), :loaded?
+
+    events = capture_bypassed_preloaded_association_events do
+      post.comments.where(type: "Comment").order(id: :desc).limit(1).to_a
+    end
+
+    assert_empty events
+  end
+
+  def test_reading_preloaded_collection_association_does_not_warn
+    post = Post.includes(:comments).find(1)
+    assert_predicate post.association(:comments), :loaded?
+
+    events = capture_bypassed_preloaded_association_events do
+      with_warn_on_bypassed_preloaded_association do
+        post.comments.to_a
+      end
+    end
+
+    assert_empty events
+  end
+
+  def test_scoped_query_on_unloaded_collection_association_does_not_warn
+    post = Post.find(1)
+    assert_not_predicate post.association(:comments), :loaded?
+
+    events = capture_bypassed_preloaded_association_events do
+      with_warn_on_bypassed_preloaded_association do
+        post.comments.where(type: "Comment").order(id: :desc).limit(1).to_a
+      end
+    end
+
+    assert_empty events
   end
 
   def test_loading_with_one_association_with_non_preload
@@ -1772,6 +1825,23 @@ class EagerAssociationTest < ActiveRecord::TestCase
   end
 
   private
+    def with_warn_on_bypassed_preloaded_association(&block)
+      ActiveRecord.with(warn_on_bypassed_preloaded_association: true, &block)
+    end
+
+    def capture_bypassed_preloaded_association_events
+      events = []
+      subscriber = ActiveSupport::Notifications.subscribe("bypassed_preloaded_association.active_record") do |event|
+        events << event
+      end
+
+      yield
+
+      events
+    ensure
+      ActiveSupport::Notifications.unsubscribe(subscriber) if subscriber
+    end
+
     def find_all_ordered(klass, include = nil)
       klass.order("#{klass.table_name}.#{klass.primary_key}").includes(include).to_a
     end

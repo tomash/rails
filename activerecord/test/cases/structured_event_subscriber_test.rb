@@ -5,6 +5,7 @@ require "active_support/testing/event_reporter_assertions"
 require "active_record/structured_event_subscriber"
 require "models/developer"
 require "models/binary"
+require "models/post"
 
 module ActiveRecord
   class StructuredEventSubscriberTest < ActiveRecord::TestCase
@@ -34,6 +35,20 @@ module ActiveRecord
       end
     ensure
       ActiveRecord.action_on_strict_loading_violation = old_action
+    end
+
+    def test_bypassed_preloaded_association
+      assert_event_reported("active_record.bypassed_preloaded_association", payload: {
+        owner: "Post",
+        class: "Comment",
+        name: :comments,
+      }) do
+        ActiveSupport::Notifications.instrument(
+          "bypassed_preloaded_association.active_record",
+          owner: Post,
+          reflection: Post.reflect_on_association(:comments)
+        )
+      end
     end
 
     def test_schema_statements_are_ignored

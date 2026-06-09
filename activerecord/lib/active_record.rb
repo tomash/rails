@@ -384,6 +384,13 @@ module ActiveRecord
   self.action_on_strict_loading_violation = :raise
 
   ##
+  # :singleton-method: warn_on_bypassed_preloaded_association
+  # Log when a loaded collection association is bypassed by a scoped query.
+  # Defaults to false.
+  singleton_class.attr_accessor :warn_on_bypassed_preloaded_association
+  self.warn_on_bypassed_preloaded_association = false
+
+  ##
   # :singleton-method: schema_format
   # Specifies the format to use when dumping the database schema with Rails'
   # Rakefile. If :sql, the schema is dumped as (potentially database-

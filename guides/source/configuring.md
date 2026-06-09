@@ -1356,6 +1356,12 @@ Enables raising or logging an exception if strict_loading is set on an
 association. The default value is `:raise` in all environments. It can be
 changed to `:log` to send violations to the logger instead of raising.
 
+#### `config.active_record.warn_on_bypassed_preloaded_association`
+
+Enables logging a warning when a collection association has already been loaded
+and a later scoped association query fetches records from the database instead of
+using the loaded target. Defaults to `false`.
+
 #### `config.active_record.strict_loading_by_default`
 
 Is a boolean value that either enables or disables strict_loading mode by

@@ -94,6 +94,16 @@ class LogSubscriberTest < ActiveRecord::TestCase
     assert_match(/SELECT .*?FROM .?developers.?/i, @logger.logged(:debug).last)
   end
 
+  def test_bypassed_preloaded_association_logging
+    logger = TestDebugLogSubscriber.new
+    reflection = Post.reflect_on_association(:comments)
+
+    logger.bypassed_preloaded_association({ payload: { owner: Post, reflection: reflection } })
+
+    assert_match(/`Post#comments` was preloaded/, @logger.logged(:debug).last)
+    assert_match(/scoped association query was executed instead/, @logger.logged(:debug).last)
+  end
+
   SQL_COLORINGS.each do |verb, color_regex|
     test "basic_query_logging_coloration_#{verb}" do
       logger = TestDebugLogSubscriber.new

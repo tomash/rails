@@ -1,3 +1,8 @@
+*   Add `ActiveRecord.warn_on_bypassed_preloaded_association` to log when a
+    loaded collection association is bypassed by a scoped association query.
+
+    *Tomasz Stachewicz*
+
 *   `insert!` now accepts the `:unique_by` option, consistent with `insert`.
 
     *Kenta Ishizaki*
